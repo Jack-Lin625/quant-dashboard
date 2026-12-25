@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="每日總覽">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>每日總覽</title>
+<style>
+:root {
+  --page:#f4f5f7; --card:#fff; --ink:#191919; --ink2:#5c5f66; --line:#e3e5e9; --shade:#eceef2;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --bench:#7b7f87;
+  --ok:#0b7a2b; --ok-bg:#e3f4e7; --wait:#8a5a00; --wait-bg:#fdf1d6; --bad:#b3261e; --bad-bg:#fce6e4;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page:#111214; --card:#1c1d20; --ink:#efefef; --ink2:#a6a9b0; --line:#303237; --shade:#292b30;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --bench:#9a9ea6;
+    --ok:#6fd58a; --ok-bg:#17301e; --wait:#f0c25a; --wait-bg:#352a12; --bad:#ff9a92; --bad-bg:#3d1c1a;
+  }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font:16px/1.55 system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  padding:calc(12px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom)); -webkit-text-size-adjust:100%; }
+main { max-width:640px; margin:0 auto; display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+section { background:var(--card); border-radius:14px; padding:16px; }
+h1,h2,h3,p,ul { margin:0; }
+h2 { font-size:17px; }
+h3 { font-size:15px; margin-top:16px; }
+.sub { color:var(--ink2); font-size:14px; }
+.num { font-variant-numeric:tabular-nums; }
+#status.ok { background:var(--ok-bg); } #status.waiting { background:var(--wait-bg); } #status.paused,#status.stale { background:var(--bad-bg); }
+#status h1 { font-size:28px; line-height:1.25; display:flex; align-items:center; gap:10px; }
+#status.ok h1 { color:var(--ok); } #status.waiting h1 { color:var(--wait); } #status.paused h1,#status.stale h1 { color:var(--bad); }
+#status svg { flex:none; }
+#status ul { list-style:none; padding:0; margin-top:10px; display:grid; gap:6px; }
+#status li b { font-weight:600; }
+#todo ul { padding-left:20px; margin-top:6px; display:grid; gap:8px; }
+.lead { margin-top:8px; font-size:17px; font-weight:600; }
+.warn { margin-top:4px; color:var(--ink2); font-size:14px; }
+table { width:100%; border-collapse:collapse; margin-top:8px; }
+th { font-weight:400; color:var(--ink2); font-size:13px; text-align:right; padding:4px 0; }
+td { padding:9px 0; border-top:1px solid var(--line); text-align:right; vertical-align:top; }
+th:first-child,td:first-child { text-align:left; }
+td small { display:block; color:var(--ink2); font-size:13px; }
+.seg { display:flex; background:var(--shade); border-radius:10px; padding:3px; margin:10px 0 12px; }
+.seg button { flex:1; border:0; background:none; color:var(--ink2); font:inherit; font-size:15px; min-height:44px; border-radius:8px; }
+.seg button[aria-pressed=true] { background:var(--card); color:var(--ink); font-weight:600; }
+button:focus-visible,svg:focus-visible,summary:focus-visible { outline:2px solid var(--s1); outline-offset:2px; }
+#legend { display:grid; gap:4px; margin-top:4px; }
+#legend div { display:flex; align-items:center; gap:8px; font-size:15px; }
+#legend b { margin-left:auto; font-weight:600; }
+#plot { display:block; width:100%; height:240px; margin-top:10px; touch-action:pan-y; cursor:crosshair; -webkit-user-select:none; user-select:none; }
+#plot text { fill:var(--ink2); font-size:12px; }
+details { margin-top:10px; } summary { cursor:pointer; min-height:32px; color:var(--ink2); font-size:14px; }
+#daily td,#daily th { font-size:13px; padding:5px 0; }
+.day { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+.tag { display:inline-block; font-size:12px; font-weight:400; color:var(--ink2); background:var(--shade); border-radius:6px; padding:1px 7px; margin-left:6px; }
+.grp { margin-top:8px; font-size:14px; color:var(--ink2); }
+.trade { display:flex; gap:8px; font-size:15px; } .trade span:last-child { margin-left:auto; text-align:right; }
+footer { color:var(--ink2); font-size:13px; padding:4px 6px; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <section id="status" class="waiting" aria-live="polite"><h1>讀取中…</h1></section>
+  <section id="todo" hidden><h2>需要我處理的事</h2><div></div></section>
+  <section id="single" hidden></section>
+  <section id="multi" hidden></section>
+  <section id="chart" hidden>
+    <h2>淨值曲線</h2><p class="sub">從第一天算起的累積報酬。點或拖曳圖上任一天看數值</p>
+    <div class="seg" role="group" aria-label="選擇曲線"></div>
+    <p id="when" class="sub num" aria-live="polite"></p>
+    <div id="legend" class="num"></div>
+    <svg id="plot" role="img" tabindex="0"></svg>
+    <p id="same" class="warn"></p>
+    <details><summary>看每日數字（最近 60 天）</summary><div id="daily" class="num"></div></details>
+  </section>
+  <section id="trades" hidden><h2>最近 5 個交易日的成交</h2><p class="sub">價格是每股元；多標的的價格已含滑價</p><div></div></section>
+  <footer>
+    <p>紙上交易紀錄，不是投資建議。</p>
+    <p>60 日均線：收盤價高於 60 日均線才持有。邏輯迴歸、LightGBM：用過去價量預測 5 天後漲跌的模型。買進持有：第一天買進後不動，用來比較。</p>
+  </footer>
+</main>
+<noscript>這個網頁需要開啟 JavaScript。</noscript>
+<script>
+/* logic:start（tests/dashboard.py 會取出這一段用 node 測試） */
+const MAX_STALE_DAYS = 2;
+const taipeiDay = t => new Date(t.getTime() + 8 * 3600e3).toISOString().slice(0, 10);
+/* 上次更新之後（不含那天）到今天（含）有幾個交易日；超過 MAX_STALE_DAYS 就是資料過期 */
+function daysSinceUpdate(generatedAt, holidays, now) {
+  const end = taipeiDay(now), d = new Date(taipeiDay(new Date(generatedAt)) + "T00:00:00Z");
+  let n = 0;
+  while (d.toISOString().slice(0, 10) < end && n < 400) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    const wd = d.getUTCDay();
+    if (wd !== 0 && wd !== 6 && !holidays.includes(d.toISOString().slice(0, 10))) n++;
+  }
+  return n;
+}
+const isStale = (generatedAt, holidays, now) => daysSinceUpdate(generatedAt, holidays, now) > MAX_STALE_DAYS;
+const pct = x => { const v = (Math.abs(x) * 100).toFixed(2); return (v === "0.00" ? "" : x > 0 ? "+" : "−") + v + "%"; };
+const gap = x => pct(x).replace("%", "");
+/* 誰領先：和買進持有比。差距小於 0.005 個百分點（顯示為 0.00）視為相同 */
+function leader(ret, names) {
+  const last = Object.fromEntries(Object.entries(ret).map(([k, v]) => [k, v[v.length - 1]]));
+  const best = Math.max(...Object.values(last));
+  const top = Object.keys(last).filter(k => Math.abs(last[k] - best) < 5e-5);
+  if (top.length === Object.keys(last).length) return "目前全部一樣，沒有領先者";
+  if (top.includes("buy_and_hold"))
+    return top.length === 1 ? "目前買進持有領先，沒有策略贏過它" : "目前買進持有與" + top.filter(k => k !== "buy_and_hold").map(k => names[k]).join("、") + "並列領先";
+  return "目前領先：" + top.map(k => names[k]).join("、") + "，比買進持有多 " + gap(best - last.buy_and_hold).replace("+", "") + " 個百分點";
+}
+const early = (evaluation, now) => taipeiDay(now) < evaluation;
+/* logic:end */
+
+const NAME = { ma60_rule:"60 日均線", logit_5d:"邏輯迴歸", low_turnover_5d:"LightGBM", buy_and_hold:"買進持有" };
+const COLOR = { ma60_rule:"var(--s1)", logit_5d:"var(--s2)", low_turnover_5d:"var(--s3)", buy_and_hold:"var(--bench)" };
+const SYS = { tw0050:"0050", multi:"多標的" };
+const LINE = { portfolio:"組合", taiex:"加權指數" };
+const STATE = { ok:"正常", waiting:"等資料", paused:"暫停" };
+const REASON = {
+  ok:"正常", late:"這個交易日的紀錄還沒進來，下次排程會補", not_ready:"資料來源還沒公布，下次排程會補",
+  missing_price:"缺少某個交易日的價格，暫時不處理", no_event:"有股票疑似除權息，等證交所公布資料，下次排程會補",
+  no_event_long:"除權息資料連續幾天查不到，停在那一天", reconcile:"對帳不一致，暫停交易",
+  reconcile_acked:"對帳不一致已確認，等下次排程恢復", released:"停牌恢復已放行，等下次排程恢復",
+  blocked:"證交所擋下抓資料的請求，這次停止", blocked_rerun:"正常（補跑時被證交所擋下，但當天資料已齊）",
+  error:"上次執行失敗", save_failed:"紀錄沒有存回，這次的數字可能會重算", no_records:"還沒有紀錄",
+};
+const TODO = {
+  reconcile:"對帳不一致，交易暫停中。先看 LINE 上列出的差異；確認原因後，到 GitHub 的 Actions → Multi-asset paper trading → Run workflow，在 reconcile_ack_reason 填原因。",
+  release:"先到證交所確認卡住的股票是不是停牌後恢復買賣。是的話，到 GitHub 的 Actions → Multi-asset paper trading → Run workflow，填 release_code 和 release_reason。",
+  missing_price:"缺少某天的 0050 價格。請看 LINE 上的日期，補到 data/manual_prices.csv。",
+  check_run:"到 GitHub 的 Actions 看最近一次執行紀錄，找出沒有更新或失敗的原因。",
+  blocked:"先不用動，也不要手動重跑；下次排程會再試。連續兩天都這樣再處理。",
+  drawdown:"從最高點回撤超過 35%，看過後決定要不要停掉。系統不會自動停。",
+  cost:"最近 12 個月交易成本超過起始資金的 8%，檢查是不是資料或程式出錯。系統不會自動停。",
+};
+const ICON = { ok:"M7 13l4 4 8-9", waiting:"M13 7v6l4 3", paused:"M10 8v10M16 8v10", stale:"M13 7v7M13 18v.5" };
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const svg = (tag, attrs) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const md = d => Number(d.slice(5, 7)) + "/" + Number(d.slice(8, 10));
+const mdw = d => md(d) + "（" + "日一二三四五六"[new Date(d + "T00:00:00Z").getUTCDay()] + "）";
+const clock = iso => { const t = new Date(new Date(iso).getTime() + 8 * 3600e3).toISOString(); return mdw(t.slice(0, 10)) + " " + t.slice(11, 16); };
+const num = (x, d = 0) => x.toLocaleString("en-US", { minimumFractionDigits:d, maximumFractionDigits:d });
+let D = null, view = "tw0050", at = 0;
+
+function headline(cls, text) {
+  const s = $("#status"), i = svg("svg", { width:26, height:26, viewBox:"0 0 26 26", fill:"none", stroke:"currentColor", "stroke-width":2.4, "stroke-linecap":"round", "stroke-linejoin":"round", "aria-hidden":"true" });
+  i.append(svg("circle", { cx:13, cy:13, r:11.5 }), svg("path", { d:ICON[cls] }));
+  s.className = cls; s.replaceChildren(el("h1", {}, i, text));
+  return s;
+}
+function renderStatus(stale) {
+  const order = ["ok", "waiting", "paused"], keys = ["tw0050", "multi"];
+  const worst = keys.map(k => D.systems[k].state).sort((a, b) => order.indexOf(b) - order.indexOf(a))[0];
+  const s = headline(stale ? "stale" : worst, stale ? "資料過期" : STATE[worst]);
+  if (stale) s.append(el("p", {}, "已經超過 2 個交易日沒有更新，下面都是舊的內容。"));
+  s.append(el("ul", {}, ...keys.map(k => {
+    const x = D.systems[k];
+    return el("li", {}, el("b", {}, SYS[k] + "："), (stale ? "當時" : "") + REASON[x.reason], el("br"),
+      el("span", { className:"sub" }, x.data_to ? "資料到 " + mdw(x.data_to) : "還沒有資料"));
+  })), el("p", { className:"sub", style:"margin-top:8px" }, "更新於 " + clock(D.generated_at)));
+}
+function renderTodo(stale) {
+  const items = D.actions.map(a => el("li", {}, el("b", {}, SYS[a.system] + (a.strategy ? " " + LINE[a.line] + " " + NAME[a.strategy] : "") + "："), TODO[a.code]));
+  if (stale) items.unshift(el("li", {}, el("b", {}, "網站沒有更新："), TODO.check_run));
+  $("#todo div").replaceChildren(items.length ? el("ul", {}, ...items) : el("p", {}, "沒有"));
+  $("#todo").hidden = false;
+}
+function compare(ret, heldText) {
+  const bench = ret.buy_and_hold[ret.buy_and_hold.length - 1];
+  return el("table", {}, el("thead", {}, el("tr", {}, ...["", "累積報酬", "比買進持有（百分點）"].map(t => el("th", { scope:"col" }, t)))),
+    el("tbody", {}, ...Object.keys(ret).map(k => {
+      const v = ret[k][ret[k].length - 1];
+      return el("tr", {}, el("td", {}, NAME[k], el("small", {}, heldText(k))), el("td", { className:"num" }, pct(v)),
+        el("td", { className:"num" }, ...(k === "buy_and_hold" ? ["—"] : [gap(v - bench)])));
+    })));
+}
+function caution(system, days) {
+  const e = D.evaluation[system];
+  return early(e, new Date()) ? el("p", { className:"warn" }, "只有 " + days + " 個交易日，還不能下結論（正式評估：" + Number(e.slice(0, 4)) + " 年 " + Number(e.slice(5, 7)) + " 月）") : "";
+}
+function renderSingle() {
+  const s = D.tw0050, box = $("#single");
+  box.replaceChildren(el("h2", {}, "0050"));
+  if (s.dates.length) box.append(el("p", { className:"lead" }, leader(s.ret, NAME)), caution("tw0050", s.dates.length),
+    compare(s.ret, k => (s.held[k] ? "持有中" : "空手") + (s.next[k] ? "，下個交易日" + (s.next[k] === "BUY" ? "買進" : "賣出") : "")));
+  else box.append(el("p", {}, "還沒有資料"));
+  box.hidden = false;
+}
+function renderMulti() {
+  const m = D.multi, box = $("#multi");
+  box.replaceChildren(el("h2", {}, "多標的"));
+  if (!m.dates.length) { box.append(el("p", {}, "還沒有資料")); box.hidden = false; return; }
+  box.append(caution("multi", m.dates.length));
+  if (m.backfill.length) box.append(el("p", { className:"warn" }, backfillText()));
+  for (const line of ["portfolio", "taiex"]) {
+    const x = m.lines[line];
+    box.append(el("h3", {}, line === "portfolio" ? "組合（一籃子股票和 ETF）" : "加權指數（只追大盤）"), el("p", { className:"lead" }, leader(x.ret, NAME)),
+      compare(x.ret, k => { const [n, all] = x.held[k]; return line === "taiex" ? (n ? "持有中" : "空手") : n ? "持有 " + n + "／" + all + " 檔" : "空手"; }));
+  }
+  box.hidden = false;
+}
+const backfillText = () => { const b = D.multi.backfill; return md(b[0]) + "～" + md(b[b.length - 1]) + " 是事後補算，不是當天即時的紀錄"; };
+
+/* 曲線 */
+const current = () => view === "tw0050" ? { dates:D.tw0050.dates, ret:D.tw0050.ret, backfill:[] }
+  : { dates:D.multi.dates, ret:D.multi.lines[view].ret, backfill:D.multi.backfill };
+/* 買進持有先畫（粗、灰），策略疊在上面；和前面某條完全相同的策略改成虛線，底下的顏色才看得到 */
+function drawOrder(ret) {
+  const keys = ["buy_and_hold", ...Object.keys(ret).filter(k => k !== "buy_and_hold")], same = {};
+  keys.forEach((k, i) => { same[k] = keys.slice(0, i).filter(j => ret[j].every((v, n) => Math.abs(v - ret[k][n]) < 5e-5)); });
+  return { keys, same };
+}
+function swatch(k, dashed) {
+  const s = svg("svg", { width:26, height:10, "aria-hidden":"true" });
+  s.append(svg("line", { x1:1, x2:25, y1:5, y2:5, stroke:COLOR[k], "stroke-width":k === "buy_and_hold" ? 6 : 2.5, ...(dashed ? { "stroke-dasharray":"6 5" } : {}) }));
+  return s;
+}
+function niceTicks(lo, hi) {
+  const raw = (hi - lo) / 4, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(m => m * p).find(s => s >= raw);
+  const out = [];
+  for (let i = Math.floor(lo / step + 1e-9); i * step <= hi + step * 0.999; i++) out.push(i * step);
+  return out;
+}
+let G = null;
+function drawChart() {
+  const c = current(), n = c.dates.length, p = $("#plot"), W = p.clientWidth || 330, H = 240;
+  const L = 44, R = 10, T = 10, B = 24, all = Object.values(c.ret).flat(), ticks = niceTicks(Math.min(0, ...all), Math.max(0.01, ...all));
+  const y0 = ticks[0], y1 = ticks[ticks.length - 1], { keys, same } = drawOrder(c.ret);
+  const x = i => n === 1 ? (L + W - R) / 2 : L + (W - L - R) * i / (n - 1), y = v => T + (H - T - B) * (y1 - v) / (y1 - y0);
+  p.setAttribute("viewBox", `0 0 ${W} ${H}`); p.replaceChildren();
+  p.setAttribute("aria-label", "累積報酬曲線，" + keys.map(k => NAME[k] + " " + pct(c.ret[k][n - 1])).join("，") + "。用左右鍵看每一天");
+  if (c.backfill.length) {
+    const a = c.dates.indexOf(c.backfill[0]), b = c.dates.indexOf(c.backfill[c.backfill.length - 1]), w = n > 1 ? (x(1) - x(0)) / 2 : 5;
+    const left = Math.max(L, x(a) - w), right = Math.min(W - R, x(b) + w);
+    p.append(svg("rect", { x:left, y:T, width:Math.max(4, right - left), height:H - T - B, fill:"var(--shade)" }));
+    const t = svg("text", { x:right - 4, y:T + 14, "text-anchor":"end" }); t.textContent = "事後補算"; p.append(t);
+  }
+  const digits = ticks.some(t => Math.abs(t * 100 - Math.round(t * 100)) > 1e-6) ? 1 : 0;
+  for (const t of ticks) {
+    const zero = Math.abs(t) < 1e-9;
+    p.append(svg("line", { x1:L, x2:W - R, y1:y(t), y2:y(t), stroke:zero ? "var(--ink2)" : "var(--line)", "stroke-width":1 }));
+    const s = svg("text", { x:L - 6, y:y(t) + 4, "text-anchor":"end" }); s.textContent = (zero ? "0" : (t > 0 ? "+" : "−") + Math.abs(t * 100).toFixed(digits)) + "%"; p.append(s);
+  }
+  for (const [i, anchor] of n > 2 ? [[0, "start"], [Math.floor((n - 1) / 2), "middle"], [n - 1, "end"]] : [[n - 1, "end"]]) {
+    const s = svg("text", { x:x(i), y:H - 6, "text-anchor":anchor }); s.textContent = md(c.dates[i]); p.append(s);
+  }
+  for (const k of keys) p.append(svg("polyline", { points:c.ret[k].map((v, i) => x(i).toFixed(1) + "," + y(v).toFixed(1)).join(" "), fill:"none", stroke:COLOR[k],
+    "stroke-width":k === "buy_and_hold" ? 6 : 2, "stroke-linejoin":"round", "stroke-linecap":"butt", ...(same[k].some(j => j !== "buy_and_hold") ? { "stroke-dasharray":"6 5" } : {}) }));
+  const cursor = svg("g", {}); p.append(cursor);
+  G = { c, n, x, y, L, R, T, B, W, H, keys, same, cursor };
+  const dup = keys.filter(k => same[k].length);
+  $("#same").textContent = dup.length ? dup.map(k => NAME[k]).join("、") + " 和" + NAME[same[dup[0]][0]] + "的數字每天都一樣，線疊在一起。" : "";
+  const recent = c.dates.map((d, i) => i).slice(-60).reverse();
+  $("#daily").replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, el("th", { scope:"col" }, "日期"), ...keys.map(k => el("th", { scope:"col" }, NAME[k])))),
+    el("tbody", {}, ...recent.map(i => el("tr", {}, el("td", {}, md(c.dates[i]) + (c.backfill.includes(c.dates[i]) ? "*" : "")), ...keys.map(k => el("td", {}, pct(c.ret[k][i]))))))),
+    c.backfill.length ? el("p", { className:"warn" }, "* 事後補算") : "");
+  select(n - 1);
+}
+function select(i) {
+  at = Math.max(0, Math.min(G.n - 1, i));
+  const { c, x, y, T, B, H, keys, same, cursor } = G, d = c.dates[at];
+  $("#when").textContent = d.slice(0, 4) + "/" + mdw(d) + (c.backfill.includes(d) ? "，事後補算" : "");
+  $("#legend").replaceChildren(...keys.map(k => el("div", {}, swatch(k, same[k].some(j => j !== "buy_and_hold")), NAME[k], el("b", {}, pct(c.ret[k][at])))));
+  cursor.replaceChildren(svg("line", { x1:x(at), x2:x(at), y1:T, y2:H - B, stroke:"var(--ink2)", "stroke-width":1 }),
+    ...keys.map(k => svg("circle", { cx:x(at), cy:y(c.ret[k][at]), r:4.5, fill:COLOR[k], stroke:"var(--card)", "stroke-width":2 })));
+}
+function renderChart() {
+  const tabs = [["tw0050", "0050"], ["portfolio", "多標的組合"], ["taiex", "加權指數"]].filter(([k]) => k === "tw0050" ? D.tw0050.dates.length : D.multi.dates.length);
+  $("#chart").hidden = !tabs.length;
+  if (!tabs.length) return;
+  if (!tabs.some(([k]) => k === view)) view = tabs[0][0];
+  $(".seg").replaceChildren(...tabs.map(([k, t]) => { const b = el("button", { type:"button", onclick:() => { view = k; renderChart(); } }, t); b.setAttribute("aria-pressed", k === view); return b; }));
+  drawChart();
+}
+const pick = e => { const r = $("#plot").getBoundingClientRect(), { L, R, W, n } = G; select(Math.round((e.clientX - r.left - L) / (W - L - R) * (n - 1))); };
+$("#plot").addEventListener("pointerdown", pick);
+$("#plot").addEventListener("pointermove", e => { if (e.pointerType === "mouse" || e.buttons || e.pressure) pick(e); });
+$("#plot").addEventListener("keydown", e => { const s = { ArrowLeft:-1, ArrowRight:1 }[e.key]; if (s) { e.preventDefault(); select(at + s); } });
+
+/* 成交 */
+function tradeRow(t) {
+  const what = t.code === "TAIEX" ? t.name : t.code + " " + t.name;
+  return el("div", { className:"trade num" }, el("span", {}, (t.side === "buy" ? "買 " : "賣 ") + what),
+    el("span", {}, t.price === null ? num(t.value) + " 元" : (t.shares === null ? "" : num(t.shares) + " 股 @ ") + num(t.price, 2)));
+}
+function renderTrades() {
+  const box = $("#trades div"), days = [...D.trade_days].reverse();
+  box.replaceChildren(...days.map(d => {
+    const rows = D.trades.filter(t => t.date === d), groups = new Map();
+    for (const t of rows) { const k = SYS[t.system] + (t.line ? LINE[t.line] : "") + "：" + NAME[t.strategy]; groups.set(k, [...(groups.get(k) || []), t]); }
+    const isBack = D.multi.backfill.includes(d) && rows.some(t => t.system === "multi");
+    const e = el("div", { className:"day" }, el("b", {}, mdw(d)), isBack ? el("span", { className:"tag" }, "多標的為事後補算") : "");
+    if (!rows.length) e.append(el("p", { className:"sub" }, "沒有成交"));
+    for (const [k, g] of groups) {
+      e.append(el("p", { className:"grp" }, k + "（" + g.length + " 筆）"), ...g.slice(0, 6).map(tradeRow));
+      if (g.length > 6) e.append(el("details", {}, el("summary", {}, "再看 " + (g.length - 6) + " 筆"), ...g.slice(6).map(tradeRow)));
+    }
+    return e;
+  }));
+  if (!days.length) box.append(el("p", {}, "還沒有資料"));
+  $("#trades").hidden = false;
+}
+
+function render() {
+  const stale = isStale(D.generated_at, D.holidays, new Date());
+  renderStatus(stale); renderTodo(stale); renderSingle(); renderMulti(); renderChart(); renderTrades();
+}
+async function load() {
+  try {
+    const r = await fetch("data.json?t=" + Date.now(), { cache:"no-store" });
+    if (!r.ok) throw new Error();
+    const next = await r.json();
+    if (!D || next.generated_at !== D.generated_at || isStale(next.generated_at, next.holidays, new Date())) { D = next; render(); }
+  } catch {
+    if (!D) headline("stale", "讀不到資料").append(el("p", {}, "請檢查網路，稍後重新整理。"));
+  }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+let width = innerWidth;
+addEventListener("resize", () => { if (D && innerWidth !== width) { width = innerWidth; renderChart(); } });
+load();
+</script>
+</body>
+</html>
